@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title> Mejia Jose 26001167 lab1 </title>
+<style>
+body{
+    margin:0;
+    background:white;
+    overflow:hidden;
+    font-family:Arial, sans-serif;
+}
+canvas{
+    display:block;
+}
+.texto{
+    position:absolute;
+    right:60px;
+    top:40%;
+    font-size:42px;
+    color:#222;
+}
+#contador{
+    margin-top:20px;
+    font-size:30px;
+    color:#444;
+}
+</style>
+</head>
+<body>
+
+<div class="texto">
+    <div><b>My heart belongs to her since</b></div>
+    <div id="contador"></div>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let stage = 0;
+let dotY = 0;
+let branches = [];
+let hearts = [];
+let backgroundHearts = [];
+
+// CONTADOR
+function updateCounter(){
+    const startDate = new Date("2023-12-18T00:00:00");
+    const now = new Date();
+    const diff = now - startDate;
+
+    const days = Math.floor(diff / (1000*60*60*24));
+    const hours = Math.floor((diff / (1000*60*60)) % 24);
+    const minutes = Math.floor((diff / (1000*60)) % 60);
+    const seconds = Math.floor((diff / 1000) % 60);
+
+    document.getElementById("contador").innerText =
+        `${days} days ${hours}h ${minutes}m ${seconds}s`;
+}
+setInterval(updateCounter,1000);
+updateCounter();
+
+// Fondo corazones suaves rosados
+function createBackground(){
+    for(let i=0;i<40;i++){
+        backgroundHearts.push({
+            x: Math.random()*canvas.width,
+            y: Math.random()*canvas.height,
+            size: 10+Math.random()*15,
+            speed: 0.3+Math.random()*0.5,
+            alpha: 0.08+Math.random()*0.15
+        });
+    }
+}
+createBackground();
+
+function drawBackground(){
+    backgroundHearts.forEach(h=>{
+        ctx.globalAlpha = h.alpha;
+        drawHeart(h.x,h.y,h.size,"#ffc0cb");
+        h.y -= h.speed;
+        if(h.y < -20) h.y = canvas.height+20;
+    });
+    ctx.globalAlpha = 1;
+}
+
+// RAMAS GRANDES
+function createBranches(x,y,length,angle,depth){
+    if(depth === 0) return;
+
+    const x2 = x + length * Math.cos(angle);
+    const y2 = y + length * Math.sin(angle);
+
+    branches.push({x,y,x2,y2,progress:0});
+
+    setTimeout(()=>{
+        createBranches(x2,y2,length*0.75,angle - 0.35,depth-1);
+        createBranches(x2,y2,length*0.75,angle + 0.35,depth-1);
+    },150);
+}
+
+// CORAZONES EN TODAS LAS RAMAS
+function createHeartsOnBranches(){
+    branches.forEach(b=>{
+        hearts.push({
+            x: b.x2,
+            y: b.y2,
+            size: 8+Math.random()*8,
+            color:`hsl(${330 + Math.random()*20},80%,70%)`, // tonos rosados
+            offset:Math.random()*Math.PI*2
+        });
+    });
+}
+
+function drawHeart(x,y,size,color){
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.bezierCurveTo(x-size,y-size,
+                      x-2*size,y+size/2,
+                      x,y+size);
+    ctx.bezierCurveTo(x+2*size,y+size/2,
+                      x+size,y-size,
+                      x,y);
+    ctx.fill();
+}
+
+function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    drawBackground();
+
+    if(stage === 0){
+        ctx.fillStyle="black";
+        ctx.beginPath();
+        ctx.arc(canvas.width/3, dotY, 6,0,Math.PI*2);
+        ctx.fill();
+        dotY+=5;
+
+        if(dotY > canvas.height-250){
+            stage=1;
+            createBranches(canvas.width/3,canvas.height-250,190,-Math.PI/2,8);
+            setTimeout(()=>{
+                createHeartsOnBranches();
+                stage=2;
+            },3500);
+        }
+    }
+
+    if(stage>=1){
+        ctx.strokeStyle="green";
+        ctx.lineWidth=4;
+
+        branches.forEach(b=>{
+            if(b.progress<1) b.progress+=0.02;
+            ctx.beginPath();
+            ctx.moveTo(b.x,b.y);
+            ctx.lineTo(
+                b.x + (b.x2-b.x)*b.progress,
+                b.y + (b.y2-b.y)*b.progress
+            );
+            ctx.stroke();
+        });
+    }
+
+    if(stage===2){
+        hearts.forEach(h=>{
+            let sway = Math.sin(Date.now()*0.002 + h.offset)*4;
+            drawHeart(h.x + sway,h.y,h.size,h.color);
+        });
+    }
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+
+</body>
+</html>
